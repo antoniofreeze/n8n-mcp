@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: n8n-mcp
+    runtime: node
+    rootDir: N8N
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MCP_TRANSPORT
+        value: http
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: MCP_HTTP_PATH
+        value: /mcp
+      - key: N8N_WEBHOOK_URL
+        value: https://tonyfreeze.app.n8n.cloud/webhook-test/create-post
+      - key: MCP_SERVER_BEARER_TOKEN
+        sync: false
+      - key: N8N_BEARER_TOKEN
+        sync: false

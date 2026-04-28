@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "N8N": {
+      "command": "node",
+      "args": [
+        "/Users/antoniobaccaro/Documents/New project/N8N/dist/index.js"
+      ],
+      "env": {
+        "MCP_TRANSPORT": "stdio",
+        "N8N_WEBHOOK_URL": "https://tonyfreeze.app.n8n.cloud/webhook-test/create-post"
+      }
+    }
+  }
+}
