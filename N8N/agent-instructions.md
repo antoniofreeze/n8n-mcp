@@ -11,11 +11,18 @@ Required fields:
 - `caption`
 - `fileName`
 
+Canva reference:
+
+- Provide at least one of `canvaDesignId` or `canvaDesignLink`.
+- Do not attach or upload binary files to this MCP tool.
+- The n8n workflow handles any final Canva export.
+
 Before calling the tool:
 
 - Show the user the final values for every required field.
+- Include the Canva design reference that n8n should use.
 - Ask for confirmation in plain language.
-- Do not call the tool if any field is missing, empty, or still uncertain.
+- Do not call the tool if `caption` or `fileName` is missing/empty, or if both Canva reference fields are missing/empty.
 
 After calling the tool:
 

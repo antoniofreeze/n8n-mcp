@@ -5,23 +5,21 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
+import {
+  CANVA_REFERENCE_FIELDS,
+  PAYLOAD_FIELDS,
+  REQUIRED_TEXT_FIELDS,
+  type ToolPayload,
+  type WebhookResult,
+  buildResult,
+  validatePayload,
+} from "./payload.js";
 
 const SERVER_NAME = "N8N";
 const SERVER_VERSION = "1.0.0";
 const TOOL_NAME = "SendToN8nWebhook";
 const DEFAULT_WEBHOOK_URL = "https://tonyfreeze.app.n8n.cloud/webhook-test/create-post";
 const MAX_HTTP_BODY_BYTES = 1024 * 1024;
-
-const FIELD_NAMES = ["tema", "piattaforma", "tono", "cta", "caption", "fileName"] as const;
-type FieldName = (typeof FIELD_NAMES)[number];
-type ToolPayload = Record<FieldName, string>;
-
-type WebhookResult = {
-  success: boolean;
-  status: number;
-  message: string;
-  responseBody?: unknown;
-};
 
 class HttpError extends Error {
   constructor(
@@ -41,6 +39,16 @@ const sendInputSchema = {
   cta: nonEmptyString.describe("Call to action finale."),
   caption: nonEmptyString.describe("Caption finale approvata dall'utente."),
   fileName: nonEmptyString.describe("Nome file collegato al post."),
+  canvaDesignId: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("ID del design Canva creato, se disponibile. Non e' un file binario."),
+  canvaDesignLink: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Link al design Canva creato, se disponibile. Non e' un file binario."),
 };
 
 const sendOutputSchema = {
@@ -82,54 +90,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function buildResult(
-  success: boolean,
-  status: number,
-  message: string,
-  responseBody?: unknown,
-): WebhookResult {
-  const result: WebhookResult = { success, status, message };
-  if (responseBody !== undefined) result.responseBody = responseBody;
-  return result;
-}
-
-function validatePayload(input: unknown): { ok: true; payload: ToolPayload } | { ok: false; result: WebhookResult } {
-  if (!isRecord(input)) {
-    return {
-      ok: false,
-      result: buildResult(false, 400, "Input non valido: il payload deve essere un oggetto JSON."),
-    };
-  }
-
-  const invalidFields = FIELD_NAMES.filter((field) => {
-    const value = input[field];
-    return typeof value !== "string" || value.trim().length === 0;
-  });
-
-  if (invalidFields.length > 0) {
-    return {
-      ok: false,
-      result: buildResult(
-        false,
-        400,
-        `Input non valido: campi mancanti, vuoti o non stringa: ${invalidFields.join(", ")}.`,
-      ),
-    };
-  }
-
-  return {
-    ok: true,
-    payload: {
-      tema: input.tema as string,
-      piattaforma: input.piattaforma as string,
-      tono: input.tono as string,
-      cta: input.cta as string,
-      caption: input.caption as string,
-      fileName: input.fileName as string,
-    },
-  };
-}
-
 async function readResponseBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return undefined;
@@ -162,7 +122,8 @@ async function postToWebhook(payload: ToolPayload): Promise<WebhookResult> {
   log("info", "n8n_webhook_request", {
     tool: TOOL_NAME,
     webhookHost: getWebhookHost(),
-    fields: FIELD_NAMES,
+    fields: PAYLOAD_FIELDS,
+    canvaReferenceFields: CANVA_REFERENCE_FIELDS,
     hasOutboundBearerToken: Boolean(outboundBearerToken),
   });
 
@@ -232,7 +193,7 @@ function createMcpServer(): McpServer {
     {
       title: "Send to n8n Webhook",
       description:
-        "Invia a n8n i dati finali di un post. Usare solo dopo conferma esplicita dell'utente.",
+        "Invia a n8n i dati finali approvati del post includendo il riferimento al design Canva creato. Non richiede file binari in input: l'eventuale export del file reale viene gestito dal workflow n8n, non dall'MCP. Usare solo dopo conferma esplicita dell'utente.",
       inputSchema: sendInputSchema,
       outputSchema: sendOutputSchema,
       annotations: {
@@ -257,7 +218,8 @@ function createMcpServer(): McpServer {
   log("info", "tool_registered", {
     server: SERVER_NAME,
     tool: TOOL_NAME,
-    requiredFields: FIELD_NAMES,
+    requiredFields: REQUIRED_TEXT_FIELDS,
+    canvaReferenceFields: CANVA_REFERENCE_FIELDS,
   });
 
   return server;

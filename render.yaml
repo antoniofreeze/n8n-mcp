@@ -3,7 +3,7 @@ services:
     name: n8n-mcp
     runtime: node
     rootDir: N8N
-    buildCommand: npm install && npm run build
+    buildCommand: npm install && npm test && npm run build
     startCommand: npm start
     healthCheckPath: /health
     envVars:

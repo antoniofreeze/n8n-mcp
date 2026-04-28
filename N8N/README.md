@@ -4,7 +4,7 @@ Server MCP chiamato `N8N` con una tool/action:
 
 - `SendToN8nWebhook`
 
-La tool valida i dati del post e inoltra una `POST` JSON al webhook n8n:
+La tool valida i dati finali approvati del post, include il riferimento al design Canva creato e inoltra una `POST` JSON al webhook n8n. Non invia file binari: l'eventuale export del file reale viene gestito dal workflow n8n.
 
 ```text
 https://tonyfreeze.app.n8n.cloud/webhook-test/create-post
@@ -13,8 +13,11 @@ https://tonyfreeze.app.n8n.cloud/webhook-test/create-post
 ## File
 
 - `src/index.ts`: sorgente TypeScript del server.
+- `src/payload.ts`: validazione e costruzione del payload inviato a n8n.
 - `dist/index.js`: build JavaScript del server.
+- `dist/payload.js`: build JavaScript della validazione payload.
 - `scripts/verify-http.mjs`: smoke test per verificare che `SendToN8nWebhook` sia visibile in `tools/list`.
+- `tests/payload.test.mjs`: test della validazione del payload Canva.
 - `package.json`: script e metadati del progetto.
 - `tsconfig.json`: configurazione TypeScript.
 - `.env.example`: variabili ambiente supportate.
@@ -41,6 +44,7 @@ Installa prima le dipendenze:
 ```bash
 cd "/Users/antoniobaccaro/Documents/New project/N8N"
 npm install
+npm test
 npm run build
 node dist/index.js
 ```
@@ -54,6 +58,7 @@ Se hai `npm` disponibile:
 ```bash
 cd "/Users/antoniobaccaro/Documents/New project/N8N"
 npm install
+npm test
 npm run typecheck
 npm run build
 npm start
@@ -151,7 +156,7 @@ docker run -p 3000:3000 \
 
 ## Input tool
 
-Tutti i campi sono obbligatori e devono essere stringhe non vuote:
+I campi testuali esistenti restano supportati. `caption` e `fileName` sono obbligatori e non vuoti; per mantenere il contratto precedente anche `tema`, `piattaforma`, `tono` e `cta` sono validati come stringhe non vuote. Devi fornire almeno uno tra `canvaDesignId` e `canvaDesignLink`.
 
 ```json
 {
@@ -160,11 +165,13 @@ Tutti i campi sono obbligatori e devono essere stringhe non vuote:
   "tono": "string",
   "cta": "string",
   "caption": "string",
-  "fileName": "string"
+  "fileName": "string",
+  "canvaDesignId": "string | null",
+  "canvaDesignLink": "string | null"
 }
 ```
 
-Il body inviato a n8n contiene solo questi campi, nello stesso formato:
+Il body inviato a n8n contiene questi campi:
 
 ```json
 {
@@ -173,9 +180,13 @@ Il body inviato a n8n contiene solo questi campi, nello stesso formato:
   "tono": "...",
   "cta": "...",
   "caption": "...",
-  "fileName": "..."
+  "fileName": "...",
+  "canvaDesignId": "...",
+  "canvaDesignLink": null
 }
 ```
+
+Se `canvaDesignId` o `canvaDesignLink` non sono presenti o sono vuoti, vengono normalizzati a `null`. Se entrambi sono `null`, la tool restituisce `success: false` con `status: 400`.
 
 ## Esempio di chiamata MCP
 
@@ -192,7 +203,9 @@ Il body inviato a n8n contiene solo questi campi, nello stesso formato:
       "tono": "amichevole e diretto",
       "cta": "Prenota ora",
       "caption": "La primavera e' il momento giusto per ripartire: scopri la nostra nuova offerta e prenota il tuo posto.",
-      "fileName": "promo-primavera-instagram.png"
+      "fileName": "promo-primavera-instagram.png",
+      "canvaDesignId": "DAGabc123",
+      "canvaDesignLink": "https://www.canva.com/design/DAGabc123/view"
     }
   }
 }
