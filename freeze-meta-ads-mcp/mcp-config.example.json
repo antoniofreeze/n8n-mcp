@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "freeze-meta-ads-mcp": {
+      "command": "node",
+      "args": ["/absolute/path/to/freeze-meta-ads-mcp/dist/index.js"],
+      "env": {
+        "MCP_TRANSPORT": "stdio",
+        "META_APP_ID": "your_meta_app_id",
+        "META_APP_SECRET": "your_meta_app_secret",
+        "META_ACCESS_TOKEN": "your_meta_access_token",
+        "META_API_VERSION": "v21.0",
+        "DEFAULT_AD_ACCOUNT_ID": "act_1234567890",
+        "MAX_DAILY_BUDGET_EUR": "100"
+      }
+    }
+  }
+}
