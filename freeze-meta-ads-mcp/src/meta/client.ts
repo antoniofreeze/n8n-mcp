@@ -14,6 +14,7 @@ export type MetaMarketingClient = {
   listBusinesses(): Promise<MetaApiObject[]>;
   listPages(input: { limit: number }): Promise<MetaApiObject[]>;
   listAdImages(input: { adAccountId: string; limit: number }): Promise<MetaApiObject[]>;
+  listInstagramMedia(input: { instagramUserId: string; limit: number }): Promise<MetaApiObject[]>;
   getCampaigns(input: {
     adAccountId: string;
     status?: string;
@@ -79,6 +80,14 @@ export class GraphApiMetaMarketingClient implements MetaMarketingClient {
   async listAdImages(input: { adAccountId: string; limit: number }): Promise<MetaApiObject[]> {
     const response = await this.get(`/${normalizeAdAccountId(input.adAccountId)}/adimages`, {
       fields: "hash,name,permalink_url,original_width,original_height",
+      limit: String(input.limit),
+    });
+    return dataArray(response);
+  }
+
+  async listInstagramMedia(input: { instagramUserId: string; limit: number }): Promise<MetaApiObject[]> {
+    const response = await this.get(`/${input.instagramUserId}/media`, {
+      fields: "id,caption,media_type,media_product_type,permalink,shortcode,timestamp,thumbnail_url",
       limit: String(input.limit),
     });
     return dataArray(response);

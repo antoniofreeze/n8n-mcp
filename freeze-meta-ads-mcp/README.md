@@ -296,6 +296,18 @@ Returns ad image hashes for a selected ad account.
 }
 ```
 
+### `list_instagram_media`
+
+Returns Instagram business media and can filter by shortcode or post URL. Use it to find the `source_instagram_media_id` needed when creating an ad from an existing Instagram post.
+
+```json
+{
+  "instagram_user_id": "17841400000000000",
+  "shortcode_or_url": "https://www.instagram.com/p/DXqh5pjCM5D/",
+  "limit": 50
+}
+```
+
 ### `get_insights`
 
 Input:
@@ -368,6 +380,35 @@ Converts `daily_budget_eur` to Meta minor units (`daily_budget` cents) and force
   "link_url": "https://example.com/lead",
   "image_hash": "abc123imagehash",
   "call_to_action_type": "SIGN_UP",
+  "dry_run": true
+}
+```
+
+### `create_existing_post_creative_draft`
+
+Creates or previews a creative from an existing Facebook post or Instagram business media. Writes are `dry_run: true` by default.
+
+Facebook existing post:
+
+```json
+{
+  "ad_account_id": "act_1234567890",
+  "page_id": "123456789",
+  "name": "Existing Facebook post creative",
+  "object_story_id": "123456789_987654321",
+  "dry_run": true
+}
+```
+
+Instagram existing post:
+
+```json
+{
+  "ad_account_id": "act_1234567890",
+  "page_id": "123456789",
+  "instagram_user_id": "17841400000000000",
+  "source_instagram_media_id": "17900000000000000",
+  "name": "Existing Instagram post creative",
   "dry_run": true
 }
 ```

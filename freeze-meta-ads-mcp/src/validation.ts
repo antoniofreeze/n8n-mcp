@@ -98,6 +98,12 @@ export const listAdImagesInputSchema = z.object({
   limit: z.number().int().min(1).max(100).default(25),
 });
 
+export const listInstagramMediaInputSchema = z.object({
+  instagram_user_id: metaIdSchema,
+  shortcode_or_url: z.string().trim().min(1).optional(),
+  limit: z.number().int().min(1).max(100).default(50),
+});
+
 export const getCampaignsInputSchema = z.object({
   ad_account_id: adAccountIdSchema,
   status: z.enum(CAMPAIGN_STATUS_FILTERS).optional(),
@@ -184,6 +190,34 @@ export const createCreativeInputSchema = createCreativeInputBaseSchema
     }
   });
 
+export const createExistingPostCreativeInputBaseSchema = z.object({
+    ad_account_id: adAccountIdSchema,
+    page_id: metaIdSchema,
+    instagram_user_id: metaIdSchema.optional(),
+    name: nonEmptyNameSchema,
+    object_story_id: z
+      .string()
+      .trim()
+      .regex(/^\d+_\d+$/, "Expected a Facebook object_story_id like pageId_postId")
+      .optional(),
+    source_instagram_media_id: metaIdSchema.optional(),
+    dry_run: z.boolean().default(true),
+  });
+
+export const createExistingPostCreativeInputSchema = createExistingPostCreativeInputBaseSchema
+  .superRefine((value, ctx) => {
+    const hasFacebookPost = Boolean(value.object_story_id);
+    const hasInstagramPost = Boolean(value.instagram_user_id && value.source_instagram_media_id);
+
+    if (hasFacebookPost === hasInstagramPost) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Provide either object_story_id or both instagram_user_id and source_instagram_media_id",
+        path: ["object_story_id"],
+      });
+    }
+  });
+
 export const createAdInputSchema = z.object({
   ad_account_id: adAccountIdSchema,
   adset_id: metaIdSchema,
@@ -210,6 +244,7 @@ export const publishCampaignInputSchema = z.object({
 export type CreateCampaignInput = z.infer<typeof createCampaignInputSchema>;
 export type CreateAdsetInput = z.infer<ReturnType<typeof createAdsetInputSchema>>;
 export type CreateCreativeInput = z.infer<typeof createCreativeInputSchema>;
+export type CreateExistingPostCreativeInput = z.infer<typeof createExistingPostCreativeInputSchema>;
 export type CreateAdInput = z.infer<typeof createAdInputSchema>;
 export type PublishCampaignInput = z.infer<typeof publishCampaignInputSchema>;
 

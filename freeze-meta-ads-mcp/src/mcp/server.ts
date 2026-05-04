@@ -14,10 +14,13 @@ import {
   createAdsetInputBaseSchema,
   createCampaignInputSchema,
   createCreativeInputBaseSchema,
+  createExistingPostCreativeInputBaseSchema,
+  createExistingPostCreativeInputSchema,
   getCampaignsInputSchema,
   getInsightsInputBaseSchema,
   listAdImagesInputSchema,
   listAvailableAssetsInputSchema,
+  listInstagramMediaInputSchema,
   listPagesInputSchema,
   previewCampaignPlanInputSchema,
   publishCampaignInputSchema,
@@ -103,6 +106,21 @@ function registerTools(server: McpServer, operations: MetaAdsOperations, logger:
   );
 
   server.registerTool(
+    "list_instagram_media",
+    {
+      title: "List Instagram Media",
+      description:
+        "Lists Instagram media for an Instagram business user and can filter by shortcode or Instagram post URL to find source_instagram_media_id.",
+      inputSchema: listInstagramMediaInputSchema.shape,
+      annotations: {
+        readOnlyHint: true,
+        openWorldHint: true,
+      },
+    },
+    async (input) => runTool(() => operations.listInstagramMedia(input), logger),
+  );
+
+  server.registerTool(
     "get_campaigns",
     {
       title: "Get Meta Campaigns",
@@ -173,6 +191,22 @@ function registerTools(server: McpServer, operations: MetaAdsOperations, logger:
       },
     },
     async (input) => runTool(() => operations.createCreativeDraft(input), logger),
+  );
+
+  server.registerTool(
+    "create_existing_post_creative_draft",
+    {
+      title: "Create Existing Post Creative Draft",
+      description:
+        "Creates or previews a creative from an existing Facebook object_story_id or Instagram source_instagram_media_id. Writes are dry_run by default.",
+      inputSchema: createExistingPostCreativeInputBaseSchema.shape,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        openWorldHint: true,
+      },
+    },
+    async (input) => runTool(() => operations.createExistingPostCreativeDraft(input), logger),
   );
 
   server.registerTool(

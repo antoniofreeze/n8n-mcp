@@ -7,10 +7,12 @@ import {
   createAdsetInputSchema,
   createCampaignInputSchema,
   createCreativeInputSchema,
+  createExistingPostCreativeInputSchema,
   getCampaignsInputSchema,
   getInsightsInputSchema,
   listAdImagesInputSchema,
   listAvailableAssetsInputSchema,
+  listInstagramMediaInputSchema,
   listPagesInputSchema,
   previewCampaignPlanInputSchema,
   publishCampaignInputSchema,
@@ -18,6 +20,7 @@ import {
   type CreateAdsetInput,
   type CreateCampaignInput,
   type CreateCreativeInput,
+  type CreateExistingPostCreativeInput,
 } from "../validation.js";
 
 export type MetaAdsOperations = ReturnType<typeof createMetaAdsOperations>;
@@ -42,6 +45,24 @@ export function createMetaAdsOperations(client: MetaMarketingClient, config: Run
         limit: input.limit,
       });
       return { images };
+    },
+
+    async listInstagramMedia(rawInput: unknown) {
+      const input = listInstagramMediaInputSchema.parse(rawInput);
+      const media = await client.listInstagramMedia({
+        instagramUserId: input.instagram_user_id,
+        limit: input.limit,
+      });
+      const shortcode = input.shortcode_or_url ? extractInstagramShortcode(input.shortcode_or_url) : undefined;
+      const filteredMedia = shortcode
+        ? media.filter((item) => item.shortcode === shortcode || item.permalink === input.shortcode_or_url)
+        : media;
+
+      return {
+        instagram_user_id: input.instagram_user_id,
+        shortcode,
+        media: filteredMedia,
+      };
     },
 
     async listAvailableAssets(rawInput: unknown) {
@@ -148,6 +169,19 @@ export function createMetaAdsOperations(client: MetaMarketingClient, config: Run
       const payload = buildCreativePayload(input);
 
       logger.writeAction("create_creative_draft", payload, { dry_run: input.dry_run });
+      if (input.dry_run) {
+        return { dry_run: true, payload_preview: payload };
+      }
+
+      const response = await client.createCreative(input.ad_account_id, payload);
+      return { dry_run: false, creative_id: String(response.id), response };
+    },
+
+    async createExistingPostCreativeDraft(rawInput: unknown) {
+      const input = createExistingPostCreativeInputSchema.parse(rawInput);
+      const payload = buildExistingPostCreativePayload(input);
+
+      logger.writeAction("create_existing_post_creative_draft", payload, { dry_run: input.dry_run });
       if (input.dry_run) {
         return { dry_run: true, payload_preview: payload };
       }
@@ -291,6 +325,22 @@ export function buildCreativePayload(input: CreateCreativeInput): MetaApiObject 
   return {
     name: input.name,
     object_story_spec: objectStorySpec,
+  };
+}
+
+export function buildExistingPostCreativePayload(input: CreateExistingPostCreativeInput): MetaApiObject {
+  if (input.object_story_id) {
+    return {
+      name: input.name,
+      object_story_id: input.object_story_id,
+    };
+  }
+
+  return {
+    name: input.name,
+    object_id: input.page_id,
+    instagram_user_id: input.instagram_user_id,
+    source_instagram_media_id: input.source_instagram_media_id,
   };
 }
 
@@ -441,4 +491,9 @@ function hasAnyMedia(creative: Record<string, unknown>): boolean {
     readNestedString(creative, ["object_story_spec", "link_data", "image_hash"]) ||
       readNestedString(creative, ["object_story_spec", "video_data", "video_id"]),
   );
+}
+
+function extractInstagramShortcode(value: string): string {
+  const match = value.match(/instagram\.com\/(?:p|reel|tv)\/([^/?#]+)/i);
+  return match?.[1] ?? value;
 }
